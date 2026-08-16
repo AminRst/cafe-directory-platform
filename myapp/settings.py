@@ -14,20 +14,24 @@ from pathlib import Path
 from typing import Any, Dict
 import os
 import logging.handlers
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from a local .env file (see .env.example)
+load_dotenv(BASE_DIR / '.env')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-&z6-+(ju)v6v929q^^xa9kbedn-_fcfu3zw!7$^eesz^b&n0e3'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-CHANGE-ME-IN-PRODUCTION')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
 
 # Application definition
 
@@ -48,7 +52,6 @@ INSTALLED_APPS = [
     'star_ratings',
     "shop.apps.ShopConfig",
     "cart.apps.CartConfig",
-    "orders.apps.OrdersConfig"
 ]
 
 MIDDLEWARE = [
@@ -85,21 +88,18 @@ WSGI_APPLICATION = 'myapp.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
+#
+# Credentials come from environment variables (see .env.example) instead of
+# being hardcoded, so this file is safe to commit to a public repository.
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'cafe',
-        'USER': 'cafe_admin',
-        'PASSWORD': '1234',
-        'PORT': '5432'
+        'NAME': os.environ.get('DB_NAME', 'cafe'),
+        'USER': os.environ.get('DB_USER', 'cafe_admin'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
     }
 }
 
@@ -127,7 +127,12 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en-us'
 import locale
 
-locale.setlocale(locale.LC_ALL, "fa_IR.UTF-8")
+try:
+    locale.setlocale(locale.LC_ALL, "fa_IR.UTF-8")
+except locale.Error:
+    # The fa_IR locale isn't installed on every machine (e.g. most CI runners
+    # and non-Linux dev boxes) — fall back gracefully instead of crashing.
+    pass
 
 TIME_ZONE = 'Asia/Istanbul'
 
@@ -179,26 +184,16 @@ ADMIN_REORDER = (
 
 JAZZMIN_SETTINGS: Dict[str, Any] = {
     # title of the window (Will default to current_admin_site.site_title if absent or None)
-    "site_title": "Library Admin",
+    "site_title": "Cafe Admin",
     # Title on the brand, and login screen (19 chars max) (defaults to current_admin_site.site_header if absent or None)
-    "site_header": "Library",
-    # Logo to use for your site, must be present in static files, used for brand on top left
-    "site_logo": "books/img/logo.png",
-    # Relative path to logo for your site, used for login logo (must be present in static files. Defaults to site_logo)
-    "login_logo": "books/img/logo-login.png",
-    # Logo to use for login form in dark themes (must be present in static files. Defaults to login_logo)
-    "login_logo_dark": "books/img/logo-login-dark-mode.png",
-    # CSS classes that are applied to the logo
-    "site_logo_classes": None,
-    # Relative path to a favicon for your site, will default to site_logo if absent (ideally 32x32 px)
-    "site_icon": "books/img/icon.png",
+    "site_header": "Cafe & Shop",
     # Welcome text on the login screen
-    "welcome_sign": "Welcome to the library",
+    "welcome_sign": "Welcome to the Cafe & Shop admin panel",
     # Copyright on the footer
-    "copyright": "Acme Library Ltd",
+    "copyright": "Amin Rastgari",
     # List of model admins to search from the search bar, search bar omitted if excluded
     # If you want to use a single search field you don't need to use a list, you can use a simple string
-    "search_model": ["auth.User", "auth.Group"],
+    "search_model": ["auth.User", "business.Cafe"],
     # Field name on user model that contains avatar ImageField/URLField/Charfield or a callable that receives the user
     "user_avatar": None,
     ############
@@ -208,20 +203,17 @@ JAZZMIN_SETTINGS: Dict[str, Any] = {
     "topmenu_links": [
         # Url that gets reversed (Permissions can be added)
         {"name": "Home", "url": "admin:index", "permissions": ["auth.view_user"]},
-        # external url that opens in a new window (Permissions can be added)
-        {"name": "Support", "url": "https://github.com/farridav/django-jazzmin/issues", "new_window": True},
         # model admin to link to (Permissions checked against model)
         {"model": "auth.User"},
         # App with dropdown menu to all its models pages (Permissions checked against models)
-        {"app": "books"},
-        {"app": "loans"},
+        {"app": "business"},
+        {"app": "shop"},
     ],
     #############
     # User Menu #
     #############
     # Additional links to include in the user menu on the top right ('app' url type is not allowed)
     "usermenu_links": [
-        {"name": "Support", "url": "https://github.com/farridav/django-jazzmin/issues", "new_window": True},
         {"model": "auth.user"},
     ],
     #############
@@ -237,33 +229,18 @@ JAZZMIN_SETTINGS: Dict[str, Any] = {
     "hide_models": [],
     # List of apps to base side menu (app or model) ordering off of
     "order_with_respect_to": ["business", "auth", ],
-
-    # Custom links to append to app groups, keyed on app name
-    "custom_links": {
-        "loans": [
-            {
-                "name": "Make Messages",
-                "url": "make_messages",
-                "icon": "fas fa-comments",
-                "permissions": ["loans.view_loan"],
-            },
-            {"name": "Custom View", "url": "admin:custom_view", "icon": "fas fa-box-open"},
-        ]
-    },
     # Custom icons for side menu apps/models See the link below
-    # https://fontawesome.com/icons?d=gallery&m=free&v=5.0.0,5.0.1,5.0.10,5.0.11,5.0.12,5.0.13,5.0.2,5.0.3,5.0.4,5.0.5,5.0.6,5.0.7,5.0.8,5.0.9,5.1.0,
-    # 5.1.1,5.2.0,5.3.0,5.3.1,5.4.0,5.4.1,5.4.2,5.13.0,5.12.0,5.11.2,5.11.1,5.10.0,5.9.0,5.8.2,5.8.1,5.7.2,5.7.1,5.7.0,5.6.3,5.5.0,5.4.2
-    # for the full list of 5.13.0 free icon classes
+    # https://fontawesome.com/icons?d=gallery&m=free
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.user": "fas fa-user",
         "auth.Group": "fas fa-users",
         "admin.LogEntry": "fas fa-file",
-        "books.Author": "fas fa-user",
-        "books.Book": "fas fa-book",
-        "books.Genre": "fas fa-photo-video",
-        "loans.BookLoan": "fas fa-book-open",
-        "loans.Library": "fas fa-book-reader",
+        "business.Cafe": "fas fa-coffee",
+        "business.Comment": "fas fa-comments",
+        "business.Ticket": "fas fa-ticket-alt",
+        "shop.Product": "fas fa-shopping-bag",
+        "shop.Category": "fas fa-tags",
     },
     # Icons that are used when one is not manually specified
     "default_icon_parents": "fas fa-chevron-circle-right",
@@ -297,9 +274,6 @@ JAZZMIN_SETTINGS: Dict[str, Any] = {
     "language_chooser": False,
 }
 
-# if not DEBUG:
-#     JAZZMIN_SETTINGS["welcome_sign"] = "Username: test@test.com, Password: test (Data resets nightly)"
-
 JAZZMIN_UI_TWEAKS = {
     "navbar_small_text": False,
     "footer_small_text": False,
@@ -332,38 +306,20 @@ JAZZMIN_UI_TWEAKS = {
     },
 }
 # star ratings
-# STAR_RATINGS_RERATE = True
 STAR_RATINGS_STAR_HEIGHT = 24
 STAR_RATINGS_STAR_WIDTH = 24
-# STAR_RATINGS_ANONYMOUS = True
 STAR_RATINGS_CLEARABLE = True
-
-# Use Redis as the default cache backend
-# CACHES = {
-#     'default': {
-#         'BACKEND': 'django_redis.cache.RedisCache',
-#         'LOCATION': 'redis://127.0.0.1:6379/1',  # Update with your Redis server details
-#         'OPTIONS': {
-#             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-#         }
-#     }
-# }
-# # Use Redis for session storage
-# SESSION_ENGINE = "django.contrib.sessions.backends.cache"
-# SESSION_CACHE_ALIAS = "default"
-#
-# # Use Redis for Django's cache framework
-# CACHE_TTL = 60 * 15  # Set the cache timeout as needed
 
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
-        'LOCATION': '/var/tmp/django_cache',
+        'LOCATION': str(BASE_DIR / '.django_cache'),
     }
 }
 
 # ------------------------Logging----------------------
-LOG_PATH = r'\MyProject\django-project\myapp\business\log'
+LOG_PATH = BASE_DIR / 'business' / 'log'
+os.makedirs(LOG_PATH, exist_ok=True)
 
 LOGGING = {
     'version': 1,
@@ -379,20 +335,18 @@ LOGGING = {
     },
     'handlers': {
         'console': {
-            # 'level': 'DEBUG',
             'level': 'INFO',
             'class': 'logging.StreamHandler',
             'formatter': 'verbose',
         },
         'django': {
-            # 'level': 'DEBUG',
             'level': 'INFO',
             'class': 'logging.handlers.RotatingFileHandler',
             'filename': os.path.join(str(LOG_PATH), 'django.log'),
             'maxBytes': (1024 * 1024 * 10),
             'backupCount': 10,
             'formatter': 'verbose',
-            'encoding': 'utf-8',  # Set the encoding here
+            'encoding': 'utf-8',
         },
         'user': {
             'level': 'INFO',
@@ -401,7 +355,7 @@ LOGGING = {
             'maxBytes': 1024 * 1024 * 10,
             'backupCount': 10,
             'formatter': 'verbose',
-            'encoding': 'utf-8',  # Set the encoding here
+            'encoding': 'utf-8',
         },
     },
     'loggers': {

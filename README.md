@@ -27,8 +27,8 @@
 
 - **Backend:** Django, Django ORM
 - **Database:** PostgreSQL (با پشتیبانی جستجوی Trigram)
-- **بسته‌های کلیدی:** `django-jalali` (تاریخ شمسی), `django-resized` (تغییر سایز خودکار تصاویر), `django-star-ratings`, `jazzmin` (پنل ادمین سفارشی), `easy-thumbnails`
-- **Frontend:** Bootstrap + فونت‌های فارسی سفارشی
+- **بسته‌های کلیدی:** `django-jalali` (تاریخ شمسی), `django-resized` (تغییر سایز خودکار تصاویر), `django-star-ratings`, `django-jazzmin` (پنل ادمین سفارشی), `easy-thumbnails`, `django-admin-reorder`, `django-nested-admin`
+- **Frontend:** Bootstrap 4، jQuery، Font Awesome و Popper از CDN (به‌جای کامیت مستقیم فایل‌ها)
 
 ## راه‌اندازی محلی
 
@@ -37,16 +37,22 @@ git clone https://github.com/AminRst/cafe-directory-platform.git
 cd cafe-directory-platform
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
+
+cp .env.example .env
+# .env رو باز کن و مقادیر واقعی (SECRET_KEY، اطلاعات دیتابیس) رو وارد کن
+
 python manage.py migrate
 python manage.py runserver
 ```
 
-> ⚠️ فایل `requirements.txt` فعلاً در ریپو وجود نداره — پیشنهاد می‌کنم با `pip freeze > requirements.txt` بسازیدش تا نصب پروژه برای بقیه ساده بشه.
+## کارهایی که برای حرفه‌ای‌سازی این ریپو انجام شد
 
-## نکاتی که قبل از نمایش به کارفرما بهتره اصلاح بشه
+- **امنیت:** `SECRET_KEY` و اطلاعات اتصال دیتابیس (که قبلاً به‌صورت متن ساده داخل `settings.py` بودن) به متغیرهای محیطی منتقل شدن؛ الان از `.env` (که در `.gitignore` هست) خونده می‌شن. فایل نمونه در `.env.example` هست.
+- **باگ واقعی رفع شد:** اپ `orders` توی `INSTALLED_APPS` تعریف شده بود ولی پوشه‌اش اصلاً توی پروژه وجود نداشت — این باعث می‌شد Django اصلاً بالا نیاد (`ModuleNotFoundError`). حذف شد.
+- **حجم ریپو:** حدود ۲۴۰ مگابایت تصویر دمو (بخشی از قالب Bootstrap اولیه که هیچ‌جای پروژه استفاده نمی‌شدن)، دو ویدیوی معرفی، فایل دیتابیس (`db.sqlite3`)، `__pycache__` و لاگ‌های اجرا از ریپو و از تاریخچه‌ی گیت حذف شدن.
+- **کتابخانه‌های فرانت‌اند:** Bootstrap، jQuery، Font Awesome، Popper و Animate.css که مستقیم داخل ریپو کامیت شده بودن، به لینک CDN تغییر پیدا کردن.
+- **مسیرها:** مسیر پوشه‌ی لاگ که هاردکد و مخصوص یک سیستم ویندوزی خاص بود (`\MyProject\...`) به مسیر نسبی و قابل‌حمل تبدیل شد؛ همچنین محل کش از یک مسیر یونیکسی هاردکد به مسیر نسبی داخل پروژه تغییر کرد.
+- **پنل ادمین:** تنظیمات `django-jazzmin` که کپی‌شده از یک پروژه‌ی دمو نامرتبط بود (عنوان «Library»، اپ‌های `books`/`loans` که اصلاً وجود ندارن) با برندینگ واقعی این پروژه جایگزین شد.
+- `requirements.txt` دقیق بر اساس import های واقعی کد ساخته شد.
 
-- [ ] اضافه کردن `requirements.txt`
-- [ ] حذف `business/log/django.log` و `business/log/user.log` از ریپو (این‌ها فایل لاگ اجرا هستن، نباید کامیت بشن)
-- [ ] جایگزینی کتابخانه‌های vendor شده (Bootstrap, jQuery, FontAwesome) با CDN یا `npm`/`pip` به‌جای کامیت مستقیم فایل‌ها
-- [ ] حذف ویدیوهای بزرگ از پوشه `static/video`
-- [ ] اضافه کردن چند اسکرین‌شات از رابط کاربری به این README
+> توجه: پکیج‌های `requirements.txt` بر اساس بررسی دقیق کد نوشته شدن ولی به دلیل محدودیت شبکه در محیطی که این تغییرات رو آماده کردم، خودم `pip install` نکردم و تست نکردم. اگه موقع نصب به مشکلی خوردی بگو تا فوراً درستش کنم.
